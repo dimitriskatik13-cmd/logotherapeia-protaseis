@@ -8,7 +8,7 @@
    Ανεβαίνει το VERSION σε κάθε δημοσίευση· η λίστα ASSETS γράφεται από το
    scripts/update-sw.mjs και ελέγχεται από τα tests.
    ───────────────────────────────────────────────────────────────────────────── */
-const VERSION = 'protasi-v6';
+const VERSION = 'protasi-v7';
 const CACHE = `synoida-protasi-${VERSION}`;
 const RUNTIME = 'synoida-protasi-runtime';
 const HOME = new URL('./', self.location.href).pathname;
@@ -484,7 +484,7 @@ const ASSETS = [
   'src/speech.js?v=20260906-3',
   'src/updates.js?v=20261006-1',
   'styles/app.css?v=20261226-3',
-  'synoida-logo.webp',
+  'synoida-apps-logo.webp',
 ];
 
 // Ολόκληρη η έκδοση ή τίποτα. Αν ο server δίνει ακόμη την παλιά σελίδα, η εγκατάσταση

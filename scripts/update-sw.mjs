@@ -10,7 +10,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(root, file), 'utf8');
 
 export function collectAssets() {
-  const refs = new Set(['./', 'index.html', 'manifest-v2.webmanifest', 'synoida-logo.webp', 'apple-touch-icon-v2.png']);
+  const refs = new Set(['./', 'index.html', 'manifest-v2.webmanifest', 'synoida-apps-logo.webp', 'apple-touch-icon-v2.png']);
   const index = read('index.html');
   for (const m of index.matchAll(/(?:href|src)="(?:https:\/\/dimitriskatik13-cmd\.github\.io\/logotherapeia-protaseis\/)?([^"]+\.(?:css|js|png|webp|webmanifest)(?:\?v=[^"]+)?)"/g)) refs.add(m[1]);
   for (const file of readdirSync(resolve(root, 'src'))) {

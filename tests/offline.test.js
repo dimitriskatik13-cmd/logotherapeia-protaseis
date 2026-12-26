@@ -80,7 +80,7 @@ test('assets come from the cache, uncached same-origin files are fetched and kep
  events.fetch({request:req('https://example.test/version.json',{cache:'no-store'}),respondWith:()=>{handled=true;}});assert.equal(handled,false);
 });
 test('the font and the logo of the first opening stay light',()=>{
- assert.ok(statSync(new URL('assets/fonts/Inter.woff2',root)).size<100_000);assert.ok(statSync(new URL('synoida-logo.webp',root)).size<25_000);
+ assert.ok(statSync(new URL('assets/fonts/Inter.woff2',root)).size<100_000);assert.ok(statSync(new URL('synoida-apps-logo.webp',root)).size<25_000);
 });
 test('the page does not download pictures it never shows',()=>{
  assert.doesNotMatch(readFileSync(new URL('index.html',root),'utf8'),/rel="preload" as="image"/);
