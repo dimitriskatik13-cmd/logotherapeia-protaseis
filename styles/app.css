@@ -218,3 +218,5 @@ body.play .update-note{display:none}
 /* Επιλεγμένη κάρτα: ένα περίγραμμα γύρω γύρω. Η χρωματιστή κάτω γραμμή του ρόλου γίνεται μέρος του, ώστε να μη φαίνεται διπλή. */
 .card.selected{border-color:var(--green);border-bottom-color:var(--role);box-shadow:0 0 0 5px color-mix(in srgb,var(--green) 38%,white)}
 .plain-cards .card.selected{border-bottom-color:var(--green)}
+/* Μεγαλύτερο λογότυπο μέσα στο ύψος της μπάρας· σε στενό όρθιο iPad μένει μικρό. */
+@media (min-width: 800px) { .toolbar-logo { height: 52px; margin-block: -5px; } }
