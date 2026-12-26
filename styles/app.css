@@ -209,3 +209,8 @@ body.play .update-note{display:none}
 @keyframes success-drift{from{transform:none}to{transform:translateX(var(--dx))}}
 @keyframes success-toss{0%{transform:none;opacity:0;animation-timing-function:cubic-bezier(.15,.7,.45,1)}8%{opacity:1}42%{transform:translateY(var(--up)) rotate(calc(var(--turn)*.5));opacity:1;animation-timing-function:cubic-bezier(.5,0,.85,.6)}85%{opacity:1}100%{transform:translateY(24px) rotate(var(--turn));opacity:0}}
 @keyframes success-exit{0%,88%{opacity:1}100%{opacity:0}}
+
+/* Βοήθεια στο δεύτερο λάθος: το σωστό πλαίσιο φωτίζεται απαλά, με το χρώμα του ρόλου του. */
+.drop.help{border-style:solid;border-color:var(--role);border-top-color:var(--role);background:color-mix(in srgb,var(--role) 12%,white);animation:drop-help 1.3s ease-in-out 3}
+@keyframes drop-help{50%{box-shadow:0 0 0 9px color-mix(in srgb,var(--role) 24%,transparent)}}
+@media(prefers-reduced-motion:reduce){.drop.help{animation:none;box-shadow:0 0 0 5px color-mix(in srgb,var(--role) 24%,transparent)}}

@@ -63,3 +63,12 @@ test('board rejects incorrect roles, supports removal, partial audio and clearin
 test('new writing/drawing references use corrected orientation versions',()=>{
   for(const row of data.mode5.filter(r=>['write','draw'].includes(r.verb)))assert.match(row.images.verb,/-orientation-v\d+\.webp$/);
 });
+test('second mistake with the same card asks for help on its own slot until it is placed',()=>{
+  const board=new Board([{key:'subject'},{key:'verb'},{key:'place'}]);
+  assert.equal(board.place('subject','verb'),false);assert.equal(board.help,null);
+  assert.equal(board.place('verb','place'),false);assert.equal(board.help,null,'a first mistake with another card is not a second one');
+  assert.equal(board.place('subject','place'),false);assert.equal(board.help,'subject');
+  assert.equal(board.place('subject','subject'),true);assert.equal(board.help,null);
+  assert.equal(board.place('verb','subject'),false);assert.equal(board.help,'verb');
+  board.reset([{key:'subject'}]);assert.equal(board.help,null);assert.equal(board.mistakes.size,0);
+});

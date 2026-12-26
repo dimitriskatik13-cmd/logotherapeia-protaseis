@@ -76,9 +76,14 @@ export function sentenceText(cards){
 }
 export class Board {
   constructor(cards=[]){this.reset(cards);}
-  reset(cards){this.cards=cards;this.filled=new Set();this.selected=null;}
+  reset(cards){this.cards=cards;this.filled=new Set();this.selected=null;this.mistakes=new Map();this.help=null;}
   select(key){if(this.filled.has(key)||!this.cards.some(c=>c.key===key))return;this.selected=this.selected===key?null:key;}
-  place(key,target){if(key!==target||!this.cards.some(c=>c.key===key))return false;this.filled.add(key);this.selected=null;return true;}
+  // Στο δεύτερο λάθος της ίδιας κάρτας το σωστό πλαίσιο γίνεται βοήθεια, ώσπου να μπει η κάρτα.
+  place(key,target){
+    if(!this.cards.some(c=>c.key===key))return false;
+    if(key!==target){const count=(this.mistakes.get(key)||0)+1;this.mistakes.set(key,count);if(count>=2)this.help=key;return false;}
+    this.filled.add(key);this.selected=null;this.mistakes.delete(key);if(this.help===key)this.help=null;return true;
+  }
   remove(key){this.filled.delete(key);this.selected=null;}
   clear(){this.filled.clear();this.selected=null;}
   update(cards){this.cards=cards;this.filled=new Set([...this.filled].filter(k=>cards.some(c=>c.key===k)));this.selected=null;}

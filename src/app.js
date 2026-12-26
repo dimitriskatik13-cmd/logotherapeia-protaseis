@@ -1,4 +1,4 @@
-import {SentenceEngine,Board,shuffle,sentenceText} from './engine.js?v=20260906-3';
+import {SentenceEngine,Board,shuffle,sentenceText} from './engine.js?v=20261226-2';
 import {Reward,HOLD_MS} from './reward.js?v=20260906-3';
 import {GreekSpeech} from './speech.js?v=20260906-3';
 import {ImageLoader} from './images.js?v=20260906-3';
@@ -16,6 +16,7 @@ const state={mode:5,timeSetting:'none',time:'none',row:null,playing:false,busy:f
 const board=new Board(),loader=new ImageLoader();
 let engine,request=0,layer=null,cleanupDrag=()=>{},previousFocus=null;
 let drawerBackground=[];
+let placed={slot:null,time:-Infinity};
 const picturePreview=new PicturePreview({show:({src,text,status,retry,busy})=>{
   $('picture-large').src=src;$('picture-large').alt=text;
   $('picture-status').textContent=status;$('retry-picture').hidden=!retry;
@@ -69,7 +70,7 @@ function render({focus=null}={}){
   for(const [i,c] of board.cards.entries()){
     const role=roles[c.key],wrap=document.createElement('div');wrap.className='slot';wrap.style.setProperty('--role',role.color);wrap.style.setProperty('--i',i);
     const title=document.createElement('div');title.className='role';const dot=document.createElement('span');dot.className='role-dot';dot.setAttribute('aria-hidden','true');title.append(dot,document.createTextNode(role.label));
-    const filled=board.filled.has(c.key),drop=document.createElement('button');drop.className='drop'+(filled?' filled':'')+(board.selected?' ready':'');drop.dataset.slot=c.key;
+    const filled=board.filled.has(c.key),drop=document.createElement('button');drop.className='drop'+(filled?' filled':'')+(board.selected?' ready':'')+(board.help===c.key?' help':'');drop.dataset.slot=c.key;
     drop.setAttribute('aria-label',filled?'Αφαίρεση: '+c.text:'Θέση '+role.label);drop.disabled=locked();
     if(filled)drop.append(image(c),label(c));else {const number=document.createElement('span');number.className='slot-number';number.textContent=i+1;number.setAttribute('aria-hidden','true');drop.append(number);}
     const other=document.createElement('button');other.className='alternate';other.dataset.alternate=c.key;other.textContent='🎲';other.setAttribute('aria-label','Άλλο: '+role.label);
@@ -138,7 +139,11 @@ function showHome(){
 function showPlay(){if(!engine)return;state.playing=true;$('home-screen').hidden=true;$('play-screen').hidden=false;document.body.classList.add('play');window.scrollTo(0,0);nextSentence();}
 function place(key,target){
   if(locked())return;reward.cancelHold();
-  if(!board.place(key,target)){feedback('Δοκίμασε στο σωστό πλαίσιο.');return false;}
+  if(!board.place(key,target)){
+    document.querySelectorAll('.drop').forEach(el=>el.classList.toggle('help',el.dataset.slot===board.help));
+    feedback(board.help===key?'Βάλε την κάρτα στο πλαίσιο που φωτίζεται.':'Δοκίμασε στο σωστό πλαίσιο.');return false;
+  }
+  placed={slot:target,time:performance.now()};
   render({focus:board.complete?'#complete':`[data-slot="${target}"]`});
   feedback(board.complete?'Μπράβο! Κράτησε το «Σωστό!» για 1 δευτερόλεπτο.':'Ωραία, συνέχισε.');
   return true;
@@ -220,7 +225,12 @@ document.addEventListener('click',event=>{
   if(b.dataset.time){state.timeSetting=b.dataset.time;state.upcoming=null;renderMenu();return;}
   if(locked()&&b.id!=='home')return;
   if(b.dataset.card){reward.cancelHold();board.select(b.dataset.card);render({focus:`[data-card="${b.dataset.card}"]`});feedback(board.selected?'Πάτησε τώρα το σωστό πλαίσιο.':'');}
-  if(b.dataset.slot){reward.cancelHold();if(board.filled.has(b.dataset.slot)){board.remove(b.dataset.slot);render({focus:`[data-card="${b.dataset.slot}"]`});feedback('Η κάρτα επέστρεψε.');}else if(board.selected){const key=board.selected;if(place(key,b.dataset.slot)===false)nudge(key);}}
+  if(b.dataset.slot){
+    const slot=b.dataset.slot,key=board.selected;reward.cancelHold();
+    if(key){if(place(key,slot)===false)nudge(key);}
+    // Το δεύτερο πάτημα ενός διπλού δεν βγάζει την κάρτα που μόλις μπήκε.
+    else if(board.filled.has(slot)&&!(slot===placed.slot&&performance.now()-placed.time<500)){board.remove(slot);render({focus:`[data-card="${slot}"]`});feedback('Η κάρτα επέστρεψε.');}
+  }
   if(b.dataset.alternate)alternate(b.dataset.alternate);
   if(b.dataset.zoom)openPicture(b.dataset.zoom);
 });
@@ -254,7 +264,8 @@ document.addEventListener('pointerup',endPointer);document.addEventListener('poi
 document.addEventListener('pointermove',e=>{if(reward.input?.kind!=='pointer'||reward.input.id!==e.pointerId)return;const r=correct.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)reward.cancelHold();});
 correct.addEventListener('keydown',e=>{if(!['Enter',' '].includes(e.key))return;e.preventDefault();if(!e.repeat)reward.start({kind:'keyboard',key:e.key});});
 correct.addEventListener('keyup',e=>{if(!['Enter',' '].includes(e.key))return;e.preventDefault();if(reward.input?.key===e.key)reward.cancelHold();});
-correct.addEventListener('blur',()=>reward.cancelHold());correct.addEventListener('click',e=>e.preventDefault());
+// Το Safari αφαιρεί την εστίαση με το πάτημα του ποντικιού· το blur ακυρώνει μόνο κράτημα με πλήκτρο.
+correct.addEventListener('blur',()=>{if(reward.input?.kind==='keyboard')reward.cancelHold();});correct.addEventListener('click',e=>e.preventDefault());
 window.addEventListener('blur',()=>{reward.cancelHold();cleanupDrag();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){const celebrating=reward.phase==='celebrating';reward.cancel();speech.stop();cleanupDrag();if(celebrating&&state.playing){render();feedback('Η πρόταση είναι έτοιμη. Κράτησε το «Σωστό!» για να συνεχίσεις.');}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){reward.cancelHold();cleanupDrag();board.selected=null;closePicture();panel(false);if(state.playing&&!locked())render();}});
