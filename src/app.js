@@ -2,14 +2,15 @@ import {SentenceEngine,Board,shuffle,sentenceText} from './engine.js?v=20260906-
 import {Reward,HOLD_MS} from './reward.js?v=20260906-3';
 import {GreekSpeech} from './speech.js?v=20260906-3';
 import {ImageLoader} from './images.js?v=20260906-3';
-import {bindDrag} from './gestures.js?v=20260906-3';
+import {bindDrag} from './gestures.js?v=20261226-1';
 import {PicturePreview} from './picture-preview.js?v=20260928-1';
+import {DEFAULTS,loadSettings,saveSettings} from './settings.js?v=20261226-1';
 
 const $=id=>document.getElementById(id);
 // Οι κάρτες δείχνουν τη μικρή έκδοση (320 px). Η μεγέθυνση κρατά το αρχικό αρχείο από το content.json.
 const small=url=>url.replace('assets/pictures/','assets/pictures-320/');
 const preloadCards=cards=>loader.preload(cards.map(c=>({image:small(c.image)})));
-const roles={subject:{label:'ΠΟΙΟΣ',color:'#8DC63F'},verb:{label:'ΤΙ ΚΑΝΕΙ',color:'#00AEEF'},object:{label:'ΤΙ',color:'#F7941D'},place:{label:'ΠΟΥ',color:'#ED1C24'},reason:{label:'ΓΙΑΤΙ',color:'#58595B'},time:{label:'ΠΟΤΕ',color:'#00AEEF'}};
+const roles={subject:{label:'ΠΟΙΟΣ',color:'#8DC63F'},verb:{label:'ΤΙ ΚΑΝΕΙ',color:'#00AEEF'},object:{label:'ΤΙ',color:'#F7941D'},place:{label:'ΠΟΥ',color:'#ED1C24'},reason:{label:'ΓΙΑΤΙ',color:'#58595B'},time:{label:'ΠΟΤΕ',color:'#8E5FB0'}};
 const timeLabels={none:'Χωρίς',today:'Σήμερα',yesterday:'Χθες',tomorrow:'Αύριο',random:'Τυχαίο'};
 const state={mode:5,timeSetting:'none',time:'none',row:null,playing:false,busy:false,order:[],upcoming:null};
 const board=new Board(),loader=new ImageLoader();
@@ -29,6 +30,12 @@ function fitResult(){
   const text=$('result');if(!state.playing||!text.clientWidth)return;
   text.classList.remove('wrap');text.style.fontSize='';
   const width=text.clientWidth,base=parseFloat(getComputedStyle(text).fontSize);
+  if(text.scrollWidth>width&&matchMedia('(min-width:740px)').matches){
+    // Δίπλα στα κουμπιά: ευανάγνωστο μέγεθος σε δύο γραμμές (τρεις σε όρθια οθόνη) αντί για μία πολύ μικρή.
+    const room=matchMedia('(orientation:portrait)').matches?74:49;text.classList.add('wrap');
+    for(let size=19;size>=14;size--){text.style.fontSize=size+'px';if(text.offsetHeight<=room)break;}
+    return;
+  }
   if(text.scrollWidth>width){
     let size=Math.max(14,Math.floor(base*(width-4)/text.scrollWidth*10)/10);
     text.style.fontSize=size+'px';
@@ -60,14 +67,14 @@ function render({focus=null}={}){
   if(!state.row){for(const id of ['restart','listen','listen-partial','settings','complete'])$(id).disabled=true;return;}
   const slots=document.createDocumentFragment(),tray=document.createDocumentFragment();
   for(const [i,c] of board.cards.entries()){
-    const role=roles[c.key],wrap=document.createElement('div');wrap.className='slot';wrap.style.setProperty('--role',role.color);
+    const role=roles[c.key],wrap=document.createElement('div');wrap.className='slot';wrap.style.setProperty('--role',role.color);wrap.style.setProperty('--i',i);
     const title=document.createElement('div');title.className='role';const dot=document.createElement('span');dot.className='role-dot';dot.setAttribute('aria-hidden','true');title.append(dot,document.createTextNode(role.label));
     const filled=board.filled.has(c.key),drop=document.createElement('button');drop.className='drop'+(filled?' filled':'')+(board.selected?' ready':'');drop.dataset.slot=c.key;
     drop.setAttribute('aria-label',filled?'Αφαίρεση: '+c.text:'Θέση '+role.label);drop.disabled=locked();
     if(filled)drop.append(image(c),label(c));else {const number=document.createElement('span');number.className='slot-number';number.textContent=i+1;number.setAttribute('aria-hidden','true');drop.append(number);}
-    const other=document.createElement('button');other.className='alternate';other.dataset.alternate=c.key;other.textContent='🎲 Άλλο';other.setAttribute('aria-label','Άλλο: '+role.label);
+    const other=document.createElement('button');other.className='alternate';other.dataset.alternate=c.key;other.textContent='🎲';other.setAttribute('aria-label','Άλλο: '+role.label);
     const available=c.key==='time'?state.timeSetting==='random':engine.alternatives(state.mode,state.row,c.key).length>0;
-    other.disabled=locked()||!available;other.title=available?'Άλλαξε μόνο αυτό το κομμάτι':'Δεν υπάρχει άλλη επιλογή με τα ίδια υπόλοιπα στοιχεία.';
+    other.disabled=locked();other.hidden=!available;other.title='Άλλο: άλλαξε μόνο αυτό το κομμάτι';
     wrap.append(title,drop,other);
     if(filled){const zoom=document.createElement('button');zoom.className='zoom';zoom.textContent='⌕';zoom.dataset.zoom=c.key;zoom.setAttribute('aria-label','Μεγέθυνση: '+c.text);zoom.disabled=locked();wrap.append(zoom);}
     slots.append(wrap);
@@ -78,6 +85,7 @@ function render({focus=null}={}){
   }
   $('slots').replaceChildren(slots);$('tray').replaceChildren(tray);
   for(const row of [$('slots'),$('tray')])row.style.setProperty('--count',board.cards.length);
+  $('play-screen').dataset.count=board.cards.length;
   $('play-description').textContent=`${state.mode} κομμάτια${state.time==='none'?'':' · '+timeLabels[state.time]}`;
   $('play-screen').dataset.sentenceId=state.row.id;
   const showModel=$('show-model').checked;
@@ -130,9 +138,15 @@ function showHome(){
 function showPlay(){if(!engine)return;state.playing=true;$('home-screen').hidden=true;$('play-screen').hidden=false;document.body.classList.add('play');window.scrollTo(0,0);nextSentence();}
 function place(key,target){
   if(locked())return;reward.cancelHold();
-  if(!board.place(key,target)){feedback('Δοκίμασε στο σωστό πλαίσιο.');return;}
+  if(!board.place(key,target)){feedback('Δοκίμασε στο σωστό πλαίσιο.');return false;}
   render({focus:board.complete?'#complete':`[data-slot="${target}"]`});
   feedback(board.complete?'Μπράβο! Κράτησε το «Σωστό!» για 1 δευτερόλεπτο.':'Ωραία, συνέχισε.');
+  return true;
+}
+// Λάθος θέση: η κάρτα κουνιέται απαλά, εκεί που κοιτά το παιδί.
+function nudge(key){
+  const card=document.querySelector(`.card[data-card="${key}"]`);if(!card)return;
+  card.classList.remove('nudge');void card.offsetWidth;card.classList.add('nudge');
 }
 function panel(open){
   reward.cancelHold();
@@ -178,32 +192,56 @@ function closePicture(){
   if(dialog.close)dialog.close();else dialog.removeAttribute('open');
   previousFocus?.isConnected&&previousFocus.focus({preventScroll:true});
 }
+// Η επιβράβευση μπαίνει στον χώρο που άδειασε από τις κάρτες, ώστε η πρόταση να μένει ολόκληρη ορατή.
 function celebrate(){
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;layer=document.createElement('div');layer.className='success-celebration'+(reduced?' reduced':'');layer.setAttribute('aria-hidden','true');
-  layer.innerHTML='<span class="success-burst"></span><div class="success-emblem"><span class="success-ring"></span><span class="success-ring ring-2"></span><span class="success-star star-left"></span><span class="success-star star-right"></span><span class="success-star star-top"></span><span class="success-star star-bottom-left"></span><span class="success-star star-bottom-right"></span><span class="success-check">✓</span><strong>Μπράβο!</strong></div>';
-  if(!reduced){const colors=['#8DC63F','#ED1C24','#00AEEF','#F7941D'],count=44;for(let i=0;i<count;i++){
-    // Δύο κύματα κομφετί σε ευρύτερο κύκλο γύρω από το έμβλημα, με διαφορετικά μεγέθη και χρόνους.
-    const wave=i%2,piece=document.createElement('i');piece.className='success-confetti'+(i%3===0?' round':'')+(i%5===0?' big':'');
-    const angle=Math.PI*2*i/count+(wave?0.14:0),reach=(wave?150:220)+(i%4)*38;
-    piece.style.setProperty('--dx',Math.round(Math.cos(angle)*reach)+'px');piece.style.setProperty('--dy',Math.round(Math.sin(angle)*reach)+'px');piece.style.setProperty('--turn',(i%2?-1:1)*(160+i*23)+'deg');piece.style.setProperty('--delay',(wave*110+(i%3)*30)+'ms');piece.style.background=colors[i%4];layer.append(piece);
-  }}document.body.append(layer);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,colors=['#8DC63F','#00AEEF','#F7941D','#ED1C24'];
+  const tray=$('tray').getBoundingClientRect(),clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  layer=document.createElement('div');layer.className='success-celebration'+(reduced?' reduced':'');layer.setAttribute('aria-hidden','true');
+  layer.style.setProperty('--y',Math.round(clamp(tray.top+tray.height/2,90,innerHeight-90))+'px');
+  layer.innerHTML='<div class="success-emblem"><span class="success-check"><svg viewBox="0 0 24 24"><path d="m5.5 12.5 4.3 4.3L18.5 8"/></svg></span><strong></strong></div>';
+  [...'Μπράβο!'].forEach((letter,i)=>{const el=document.createElement('span');el.textContent=letter;el.style.color=colors[i%4];el.style.setProperty('--i',i);layer.querySelector('strong').append(el);});
+  document.body.append(layer);
+  // Κομφετί από τις δύο κάτω γωνίες, μόνο στα πλάγια της λέξης και κάτω από την πρόταση.
+  const side=Math.max(24,(tray.width-layer.querySelector('.success-emblem').offsetWidth)/2-50),rise=clamp(tray.height,150,300);
+  if(!reduced)for(let i=0;i<40;i++){
+    const right=i%2,step=(i*7)%20,piece=document.createElement('i'),bit=document.createElement('b');
+    piece.style.left=(right?tray.right-24:tray.left+24)+'px';piece.style.top=clamp(tray.bottom-8,120,innerHeight-16)+'px';
+    piece.style.setProperty('--dx',(right?-1:1)*Math.round(step/19*side)+'px');
+    bit.className=i%3===0?'round':i%5===0?'big':'';bit.style.background=colors[((i>>1)+(i>>3))%4];
+    bit.style.setProperty('--up',-Math.round(rise*(.45+((i*11)%20)*.03))+'px');bit.style.setProperty('--turn',(right?-1:1)*(200+i*17)+'deg');
+    piece.style.setProperty('--delay',120+(i%8)*28+'ms');piece.append(bit);layer.prepend(piece);
+  }
 }
 
-cleanupDrag=bindDrag({root:document,canDrag:()=>state.playing&&!locked(),cardFor:key=>{const c=board.cards.find(c=>c.key===key);return c&&{...c,image:small(c.image)};},place,feedback,cancelHold:()=>reward.cancelHold()});
+cleanupDrag=bindDrag({root:document,canDrag:()=>state.playing&&!locked(),cardFor:key=>{const c=board.cards.find(c=>c.key===key);return c&&{...c,image:small(c.image)};},place,nudge,feedback,cancelHold:()=>reward.cancelHold()});
 document.addEventListener('click',event=>{
   const b=event.target.closest('button');if(!b||b.disabled)return;
   if(b.dataset.mode){state.mode=+b.dataset.mode;state.upcoming=null;renderMenu();return;}
   if(b.dataset.time){state.timeSetting=b.dataset.time;state.upcoming=null;renderMenu();return;}
   if(locked()&&b.id!=='home')return;
   if(b.dataset.card){reward.cancelHold();board.select(b.dataset.card);render({focus:`[data-card="${b.dataset.card}"]`});feedback(board.selected?'Πάτησε τώρα το σωστό πλαίσιο.':'');}
-  if(b.dataset.slot){reward.cancelHold();if(board.filled.has(b.dataset.slot)){board.remove(b.dataset.slot);render({focus:`[data-card="${b.dataset.slot}"]`});feedback('Η κάρτα επέστρεψε.');}else if(board.selected)place(board.selected,b.dataset.slot);}
+  if(b.dataset.slot){reward.cancelHold();if(board.filled.has(b.dataset.slot)){board.remove(b.dataset.slot);render({focus:`[data-card="${b.dataset.slot}"]`});feedback('Η κάρτα επέστρεψε.');}else if(board.selected){const key=board.selected;if(place(key,b.dataset.slot)===false)nudge(key);}}
   if(b.dataset.alternate)alternate(b.dataset.alternate);
   if(b.dataset.zoom)openPicture(b.dataset.zoom);
 });
 $('start').onclick=showPlay;$('home').onclick=showHome;$('restart').onclick=()=>nextSentence();
 $('listen').onclick=()=>speech.speak(sentenceText(board.cards));$('listen-partial').onclick=()=>speech.speak(board.partial);
 $('settings').onclick=()=>panel($('settings-panel').hidden);const closeDrawer=()=>{panel(false);$('settings').focus();};$('close-settings').onclick=closeDrawer;$('close-settings-x').onclick=closeDrawer;$('settings-backdrop').onclick=closeDrawer;$('test-voice').onclick=()=>speech.speak('Το αγόρι τρώει το μήλο στο σπίτι.');
-$('show-model').onchange=()=>{reward.cancelHold();render();};$('show-labels').onchange=()=>document.body.classList.toggle('hide-labels',!$('show-labels').checked);
+const storage=(()=>{try{return window.localStorage;}catch{return null;}})();
+const switches={model:$('show-model'),labels:$('show-labels'),colors:$('show-colors')};
+function applySettings(){
+  document.body.classList.toggle('hide-labels',!switches.labels.checked);
+  document.body.classList.toggle('plain-cards',!switches.colors.checked);
+  $('reset-settings').disabled=Object.entries(switches).every(([key,el])=>el.checked===DEFAULTS[key]);
+}
+function showSettings(values){for(const [key,on] of Object.entries(values))switches[key].checked=on;applySettings();}
+function changeSettings(){
+  saveSettings(storage,Object.fromEntries(Object.entries(switches).map(([key,el])=>[key,el.checked])));applySettings();
+  reward.cancelHold();if(state.playing)render();
+}
+showSettings(loadSettings(storage));
+for(const input of Object.values(switches))input.onchange=changeSettings;
+$('reset-settings').onclick=()=>{showSettings(DEFAULTS);changeSettings();$('show-model').focus();};
 $('close-picture').onclick=closePicture;
 $('retry-picture').onclick=()=>{picturePreview.retry();$('close-picture').focus({preventScroll:true});};
 $('picture-dialog').addEventListener('close',()=>{if(!$('picture-dialog').open)picturePreview.close();});

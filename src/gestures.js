@@ -1,8 +1,15 @@
-export function bindDrag({root,canDrag,cardFor,place,feedback,cancelHold}){
-  let drag=null,suppressUntil=0,frame=null;
-  const cleanup=()=>{if(frame!==null)cancelAnimationFrame(frame);frame=null;drag?.ghost?.remove();const old=drag;drag=null;
+export function bindDrag({root,canDrag,cardFor,place,nudge=()=>{},feedback,cancelHold}){
+  let drag=null,suppressUntil=0,frame=null,returning=null;
+  const cleanup=()=>{if(frame!==null)cancelAnimationFrame(frame);frame=null;drag?.ghost?.remove();returning?.remove();returning=null;const old=drag;drag=null;
     if(old?.source.hasPointerCapture?.(old.id))old.source.releasePointerCapture(old.id);
     document.querySelectorAll('.drop.hovered').forEach(el=>el.classList.remove('hovered'));
+  };
+  // Η κάρτα γυρίζει ορατά στη θέση της αντί να εξαφανιστεί κάτω από το δάχτυλο.
+  const flyBack=(ghost,source,done)=>{
+    if(!ghost.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){done();return;}
+    const r=source.getBoundingClientRect();document.body.append(ghost);returning=ghost;
+    ghost.animate([{},{left:r.left+r.width/2+'px',top:r.top+r.height/2+'px'}],{duration:240,easing:'ease-out',fill:'forwards'});
+    setTimeout(()=>{if(returning!==ghost)return;returning=null;ghost.remove();done();},240);
   };
   root.addEventListener('pointerdown',e=>{
     // A fresh press is a new intentional interaction, not the trailing drag click.
@@ -26,10 +33,11 @@ export function bindDrag({root,canDrag,cardFor,place,feedback,cancelHold}){
     });
   },{passive:false});
   root.addEventListener('pointerup',e=>{
-    if(!drag||drag.id!==e.pointerId)return;const key=drag.key,moved=drag.moved;
+    if(!drag||drag.id!==e.pointerId)return;const {key,moved,ghost,source}=drag;
     const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-slot]');cleanup();
     if(moved){e.preventDefault();suppressUntil=performance.now()+400;
-      if(target)place(key,target.dataset.slot);else feedback('Άφησε την κάρτα μέσα σε ένα πλαίσιο.');}
+      if(!target){feedback('Άφησε την κάρτα μέσα σε ένα πλαίσιο.');flyBack(ghost,source,()=>{});}
+      else if(place(key,target.dataset.slot)===false)flyBack(ghost,source,()=>nudge(key));}
   });
   root.addEventListener('pointercancel',cleanup);
   root.addEventListener('lostpointercapture',()=>{if(drag)cleanup();});

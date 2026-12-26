@@ -2,7 +2,7 @@
 <html lang="el">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="protasi-v2">
+<meta name="app-version" content="protasi-v3">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Χτίζω πρόταση · ΣΥΝΟΙΔΑ</title>
 <meta name="theme-color" content="#8DC63F">
@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest-v2.webmanifest">
 <meta name="description" content="Χτίζω πρόταση — κάρτες, εικόνες και ελληνική εκφώνηση από τη ΣΥΝΟΙΔΑ.">
 <link rel="preload" href="assets/fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles/app.css?v=20261006-1">
+<link rel="stylesheet" href="styles/app.css?v=20261226-1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -40,24 +40,26 @@
 </section>
 <section id="play-screen" hidden aria-labelledby="play-title">
 <div class="play-head"><h1 id="play-title">Χτίζω πρόταση</h1><p id="play-description">5 κομμάτια</p></div>
-<div class="toolbar"><div class="toolbar-start"><button class="btn neutral" id="home"><svg class="icon" aria-hidden="true"><use href="#ic-home"/></svg>Αρχική</button><button class="btn neutral" id="settings" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#ic-sliders"/></svg>Ρυθμίσεις</button></div><div class="toolbar-actions"><button class="btn new" id="restart"><svg class="icon" aria-hidden="true"><use href="#ic-refresh"/></svg>Νέα πρόταση</button><button class="btn listen" id="listen"><svg class="icon" aria-hidden="true"><use href="#ic-speaker"/></svg>Άκουσε</button><button class="btn outline" id="listen-partial"><svg class="icon" aria-hidden="true"><use href="#ic-partial"/></svg>Ως εδώ</button></div></div>
+<div class="toolbar"><div class="toolbar-start"><button class="btn neutral" id="home"><svg class="icon" aria-hidden="true"><use href="#ic-home"/></svg>Αρχική</button><button class="btn neutral" id="settings" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#ic-sliders"/></svg>Ρυθμίσεις</button></div><img class="toolbar-logo" src="synoida-logo.webp" alt="ΣΥΝΟΙΔΑ"><div class="toolbar-actions"><button class="btn new" id="restart"><svg class="icon" aria-hidden="true"><use href="#ic-refresh"/></svg>Νέα πρόταση</button></div></div>
 <section aria-labelledby="board-title"><h2 id="board-title"><svg class="icon" aria-hidden="true"><use href="#ic-pencil"/></svg>Χτίσε την πρόταση</h2><div class="row" id="slots"></div></section>
 <section class="tray-section" aria-labelledby="tray-title"><h2 id="tray-title"><svg class="icon" aria-hidden="true"><use href="#ic-cards"/></svg>Κάρτες</h2><div class="row" id="tray"></div></section>
-<section class="result"><p class="result-caption"><svg class="icon" aria-hidden="true"><use href="#ic-chat"/></svg><span id="result-label">Πλήρης πρόταση</span></p><div class="result-body"><p class="result-text" id="result"></p><div class="sentence-actions"><button class="btn correct" id="complete" disabled title="Κράτησε συνεχόμενα για 1 δευτερόλεπτο"><span class="hold-fill" aria-hidden="true"></span><span class="correct-label"><svg class="icon" aria-hidden="true"><use href="#ic-check"/></svg>Σωστό!</span></button></div></div><p class="built" id="built"></p></section>
+<section class="result"><p class="result-caption"><svg class="icon" aria-hidden="true"><use href="#ic-chat"/></svg><span id="result-label">Πλήρης πρόταση</span></p><div class="result-body"><div class="listen-actions"><button class="btn listen" id="listen"><svg class="icon" aria-hidden="true"><use href="#ic-speaker"/></svg>Άκουσε</button><button class="btn outline" id="listen-partial"><svg class="icon" aria-hidden="true"><use href="#ic-partial"/></svg>Ως εδώ</button></div><p class="result-text" id="result"></p><div class="sentence-actions"><button class="btn correct" id="complete" disabled title="Κράτησε συνεχόμενα για 1 δευτερόλεπτο"><span class="hold-fill" aria-hidden="true"></span><span class="correct-label"><svg class="icon" aria-hidden="true"><use href="#ic-check"/></svg>Σωστό!</span></button></div></div><p class="built" id="built"></p></section>
 <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
 </section>
 <div class="drawer-backdrop" id="settings-backdrop" hidden></div>
 <aside class="settings" id="settings-panel" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
 <div class="drawer-head"><h2 id="settings-title"><svg class="icon" aria-hidden="true"><use href="#ic-sliders"/></svg>Ρυθμίσεις θεραπευτή</h2><button class="drawer-close" id="close-settings-x" type="button" aria-label="Κλείσιμο">✕</button></div>
 <div class="drawer-body">
-<p class="drawer-sec">Εμφάνιση</p>
-<label class="opt" for="show-model"><span class="opt-text"><span class="opt-title">Έτοιμη πρόταση</span><span class="opt-desc">Το παιδί βλέπει την πρόταση-στόχο. Κλείσ' το για άσκηση από μνήμης.</span></span><input type="checkbox" class="switch" id="show-model" checked></label>
-<label class="opt" for="show-labels"><span class="opt-text"><span class="opt-title">Λέξεις κάτω από τις εικόνες</span><span class="opt-desc">Κρύψ' τες για να δουλέψει το παιδί μόνο με τις εικόνες.</span></span><input type="checkbox" class="switch" id="show-labels" checked></label>
-<p class="drawer-sec">Ήχος</p>
-<div class="drawer-info"><svg class="icon" aria-hidden="true"><use href="#ic-info"/></svg><span id="voice-status" class="voice-status"></span></div>
-<button class="btn outline drawer-test" id="test-voice" type="button"><svg class="icon" aria-hidden="true"><use href="#ic-speaker"/></svg>Δοκιμή φωνής</button>
+<section class="set-group" aria-labelledby="set-help"><h3 id="set-help">Βοήθειες για το παιδί</h3><p class="set-note">Όσο περισσότερες κλείνεις, τόσο δυσκολεύει η άσκηση.</p>
+<div class="set-card">
+<label class="opt" for="show-model"><span class="opt-icon" aria-hidden="true"><svg class="icon"><use href="#ic-chat"/></svg></span><span class="opt-text"><span class="opt-title">Έτοιμη πρόταση</span><span class="opt-desc">Γράφεται ολόκληρη κάτω από τις κάρτες.</span></span><input type="checkbox" class="switch" id="show-model" checked></label>
+<label class="opt" for="show-labels"><span class="opt-icon" aria-hidden="true"><span class="opt-letters">Αα</span></span><span class="opt-text"><span class="opt-title">Λέξεις στις κάρτες</span><span class="opt-desc">Κάθε εικόνα με τη λέξη της.</span></span><input type="checkbox" class="switch" id="show-labels" checked></label>
+<label class="opt" for="show-colors"><span class="opt-icon" aria-hidden="true"><span class="opt-dots"><i></i><i></i><i></i><i></i></span></span><span class="opt-text"><span class="opt-title">Χρώματα στις κάρτες</span><span class="opt-desc">Δείχνουν τη θέση κάθε κάρτας.</span></span><input type="checkbox" class="switch" id="show-colors" checked></label>
+</div></section>
+<section class="set-group" aria-labelledby="set-voice"><h3 id="set-voice">Φωνή</h3>
+<div class="set-card voice-row"><span class="opt-icon" aria-hidden="true"><svg class="icon"><use href="#ic-speaker"/></svg></span><span id="voice-status" class="voice-status"></span><button class="btn outline drawer-test" id="test-voice" type="button">Δοκιμή</button></div></section>
 </div>
-<div class="drawer-foot"><span class="drawer-ver">Χτίζω πρόταση · ΣΥΝΟΙΔΑ</span><button class="btn drawer-done" id="close-settings" type="button"><svg class="icon" aria-hidden="true"><use href="#ic-check"/></svg>Έτοιμο</button></div>
+<div class="drawer-foot"><button class="btn drawer-reset" id="reset-settings" type="button"><svg class="icon" aria-hidden="true"><use href="#ic-refresh"/></svg>Επαναφορά</button><button class="btn drawer-done" id="close-settings" type="button"><svg class="icon" aria-hidden="true"><use href="#ic-check"/></svg>Έτοιμο</button></div>
 </aside>
 </main>
 <footer class="footer"><span class="locations">Αρτέμιδα · Σπάτα · Νέα Μάκρη · Μαραθώνας</span><span class="contact"><strong>info@synoida.gr</strong> · www.synoida.gr</span></footer>
@@ -93,7 +95,7 @@
   }, true);
 }());
 </script>
-<script id="app-module" type="module" src="src/app.js?v=20261006-1"></script>
+<script id="app-module" type="module" src="src/app.js?v=20261226-1"></script>
 <script type="module" src="src/updates.js?v=20261006-1"></script>
 <script nomodule>window.synoidaStartup.fail('Η εφαρμογή χρειάζεται νεότερο browser. Ενημέρωσε τον browser και δοκίμασε ξανά.');</script>
 </body></html>

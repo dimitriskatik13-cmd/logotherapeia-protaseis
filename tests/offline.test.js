@@ -8,11 +8,12 @@ const source=readFileSync(new URL('sw.js',root),'utf8');
 // Στον browser τα σχετικά URL λύνονται ως προς το scope του worker· εδώ ένα απλό αντίγραφο του Request.
 class FakeRequest{constructor(url,init={}){this.url=url.startsWith('http')?url:'https://example.test/'+url.replace(/^\.\//,'');this.method='GET';this.mode=init.mode||'cors';this.cache=init.cache||'default';}}
 const req=(url,init)=>new FakeRequest(url,init);
+const VERSION=readFileSync(new URL('../sw.js',import.meta.url),'utf8').match(/const VERSION = '([^']+)'/)[1];
 function load(caches,fetchImpl){const events={};const context=vm.createContext({self:{addEventListener:(n,cb)=>events[n]=cb,skipWaiting:async()=>{},clients:{claim:async()=>{}},location:{origin:'https://example.test',href:'https://example.test/sw.js'}},caches,Request:FakeRequest,URL,fetch:fetchImpl,setTimeout,Error});vm.runInContext(source,context);return {events,context};}
 
 // Η αποθήκη μιας έκδοσης, όπως τη βλέπει ο worker, και ένα δίκτυο που δεν απαντά ποτέ (κολλημένο Wi-Fi).
 const stuck=()=>new Promise(()=>{});
-const store=pages=>({open:async name=>({match:async url=>name==='synoida-protasi-protasi-v2'?pages[url]:undefined,put:async()=>{}}),match:async()=>undefined});
+const store=pages=>({open:async name=>({match:async url=>name===`synoida-protasi-${VERSION}`?pages[url]:undefined,put:async()=>{}}),match:async()=>undefined});
 function navigate(events,url){let response;events.fetch({request:req(url,{mode:'navigate'}),respondWith:p=>response=p,waitUntil:()=>{}});return response;}
 
 test('the asset list is generated, complete and every file exists',()=>{
@@ -42,7 +43,7 @@ test('a release that still receives the old page is not installed',async()=>{
  let p;events.install({waitUntil:x=>p=x});await assert.rejects(p);assert.equal(skipped,false);
 });
 test('a lost store is rebuilt while the app opens from the network',async()=>{
- let added=0;const work=[];const {events}=load({open:async()=>({addAll:async r=>{added=r.length;},match:async()=>added?page('protasi-v2'):undefined})},async()=>'network-page');
+ let added=0;const work=[];const {events}=load({open:async()=>({addAll:async r=>{added=r.length;},match:async()=>added?page(VERSION):undefined})},async()=>'network-page');
  let response;events.fetch({request:req('https://example.test/',{mode:'navigate'}),respondWith:p=>response=p,waitUntil:p=>work.push(p)});
  assert.equal(await response,'network-page');await Promise.all(work);assert.equal(added,collectAssets().length);
 });
@@ -50,11 +51,11 @@ test('the second stored copy of the page is used when the first is missing',asyn
  const {events}=load(store({'./':'stored-page'}),stuck);assert.equal(await navigate(events,'https://example.test/'),'stored-page');
 });
 test('install precaches with revalidation, activation keeps only the current and runtime caches',async()=>{
- const added=[];let opened=[];const caches={open:async name=>{opened.push(name);return {addAll:async reqs=>{added.push(...reqs);},match:async()=>page('protasi-v2')};},keys:async()=>['synoida-protasi-protasi-v1','synoida-protasi-runtime','synoida-protasi-protasi-v2','synoida-other','x'],delete:async k=>{removed.push(k);}};const removed=[];
+ const added=[];let opened=[];const caches={open:async name=>{opened.push(name);return {addAll:async reqs=>{added.push(...reqs);},match:async()=>page(VERSION)};},keys:async()=>['synoida-protasi-protasi-v1','synoida-protasi-runtime',`synoida-protasi-${VERSION}`,'synoida-other','x'],delete:async k=>{removed.push(k);}};const removed=[];
  const {events,context}=load(caches);let p;events.install({waitUntil:x=>p=x});await p;
  assert.equal(added.length,vm.runInContext('ASSETS.length',context));assert.ok(added.every(r=>r.cache==='no-cache'));
  events.activate({waitUntil:x=>p=x});await p;assert.deepEqual(removed,['synoida-protasi-protasi-v1']);
- assert.equal(vm.runInContext('CACHE',context),'synoida-protasi-protasi-v2');
+ assert.equal(vm.runInContext('CACHE',context),`synoida-protasi-${VERSION}`);
 });
 test('the app opens from the stored page at once, even when the network never answers',async()=>{
  let calls=0;const {events}=load(store({'index.html':'stored-page'}),()=>{calls++;return stuck();});
