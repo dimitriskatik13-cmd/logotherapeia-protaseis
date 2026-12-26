@@ -5,11 +5,11 @@ import {DEFAULTS,loadSettings,saveSettings} from '../src/settings.js';
 const memory=(start={})=>{const data={...start};return {data,getItem:k=>k in data?data[k]:null,setItem:(k,v)=>{data[k]=String(v);}};};
 
 test('χωρίς αποθηκευμένες ρυθμίσεις ισχύουν οι αρχικές',()=>{
-  assert.deepEqual(loadSettings(memory()),{model:true,labels:true,colors:true});
+  assert.deepEqual(loadSettings(memory()),{model:true,labels:true,colors:true,motion:true});
 });
 test('ό,τι κλείνει ο θεραπευτής μένει κλειστό στο επόμενο άνοιγμα',()=>{
-  const store=memory();saveSettings(store,{model:false,labels:true,colors:false});
-  assert.deepEqual(loadSettings(store),{model:false,labels:true,colors:false});
+  const store=memory();saveSettings(store,{model:false,labels:true,colors:false,motion:true});
+  assert.deepEqual(loadSettings(store),{model:false,labels:true,colors:false,motion:true});
 });
 test('χαλασμένα ή ξένα δεδομένα δεν αλλάζουν τις αρχικές ρυθμίσεις',()=>{
   for(const bad of ['{','null','[]','"x"','{"model":"όχι","labels":0,"άλλο":false}'])

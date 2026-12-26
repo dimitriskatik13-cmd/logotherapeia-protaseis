@@ -7,3 +7,14 @@ test('Greek voice is selected, full/partial strings preserved and old speech can
   speech.speak('Το αγόρι.');assert.equal(spoken[1].text,'Το αγόρι.');assert.equal(cancels,2);speech.stop();assert.equal(cancels,3);
 });
 test('missing API has a clear message, not a thrown exception',()=>{const messages=[];const speech=new GreekSpeech({},{feedback:s=>messages.push(s)});speech.speak('Δοκιμή');assert.match(messages[0],/δεν είναι διαθέσιμη/);});
+
+test('τα κύματα ανάβουν μόνο όσο ακούγεται η φωνή',()=>{
+  const log=[],spoken=[];
+  const win={SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},speechSynthesis:{getVoices:()=>[],addEventListener(){},cancel(){},resume(){},speak:u=>spoken.push(u)}};
+  const speech=new GreekSpeech(win,{talking:on=>log.push(on)});
+  speech.speak('Ένα.');assert.equal(log.at(-1),false);
+  spoken[0].onstart();assert.equal(log.at(-1),true);
+  spoken[0].onend();assert.equal(log.at(-1),false);
+  speech.speak('Δύο.');spoken[1].onstart();speech.stop();assert.equal(log.at(-1),false);
+  spoken[1].onstart();assert.equal(log.at(-1),false);
+});

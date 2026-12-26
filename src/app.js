@@ -1,10 +1,10 @@
 import {SentenceEngine,Board,shuffle,sentenceText} from './engine.js?v=20261226-2';
 import {Reward,HOLD_MS} from './reward.js?v=20260906-3';
-import {GreekSpeech} from './speech.js?v=20260906-3';
+import {GreekSpeech} from './speech.js?v=20261227-1';
 import {ImageLoader} from './images.js?v=20260906-3';
 import {bindDrag} from './gestures.js?v=20261226-1';
 import {PicturePreview} from './picture-preview.js?v=20260928-1';
-import {DEFAULTS,loadSettings,saveSettings} from './settings.js?v=20261226-1';
+import {DEFAULTS,loadSettings,saveSettings} from './settings.js?v=20261227-1';
 
 const $=id=>document.getElementById(id);
 // Οι κάρτες δείχνουν τη μικρή έκδοση (320 px). Η μεγέθυνση κρατά το αρχικό αρχείο από το content.json.
@@ -48,7 +48,11 @@ function fitResult(){
   }
 }
 function scheduleResultFit(){cancelAnimationFrame(resultFitFrame);resultFitFrame=requestAnimationFrame(fitResult);}
-const speech=new GreekSpeech(window,{feedback,status:text=>$('voice-status').textContent=text});
+// Κύματα στο κουμπί που πατήθηκε, μόνο όσο ακούγεται η φωνή.
+let voiceButton=null;
+const speech=new GreekSpeech(window,{feedback,status:text=>$('voice-status').textContent=text,
+  talking:on=>{document.querySelectorAll('.btn.talking').forEach(b=>b.classList.remove('talking'));if(on)voiceButton?.classList.add('talking');}});
+const say=(button,text)=>{voiceButton=button;speech.speak(text);};
 const reward=new Reward({ready:()=>state.playing&&!state.busy&&board.complete&&!document.hidden,
   onHold:()=>$('complete').classList.add('holding'),onCancelHold:()=>$('complete').classList.remove('holding'),
   onCelebrate:()=>{cleanupDrag();speech.stop();panel(false);$('play-screen').classList.add('is-celebrating');
@@ -234,14 +238,15 @@ document.addEventListener('click',event=>{
   if(b.dataset.alternate)alternate(b.dataset.alternate);
   if(b.dataset.zoom)openPicture(b.dataset.zoom);
 });
-$('start').onclick=showPlay;$('home').onclick=showHome;$('restart').onclick=()=>nextSentence();
-$('listen').onclick=()=>speech.speak(sentenceText(board.cards));$('listen-partial').onclick=()=>speech.speak(board.partial);
-$('settings').onclick=()=>panel($('settings-panel').hidden);const closeDrawer=()=>{panel(false);$('settings').focus();};$('close-settings').onclick=closeDrawer;$('close-settings-x').onclick=closeDrawer;$('settings-backdrop').onclick=closeDrawer;$('test-voice').onclick=()=>speech.speak('Το αγόρι τρώει το μήλο στο σπίτι.');
+$('start').onclick=showPlay;$('home').onclick=showHome;$('restart').onclick=()=>{const b=$('restart');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');nextSentence();};
+$('listen').onclick=()=>say($('listen'),sentenceText(board.cards));$('listen-partial').onclick=()=>say($('listen-partial'),board.partial);
+$('settings').onclick=()=>panel($('settings-panel').hidden);const closeDrawer=()=>{panel(false);$('settings').focus();};$('close-settings').onclick=closeDrawer;$('close-settings-x').onclick=closeDrawer;$('settings-backdrop').onclick=closeDrawer;$('test-voice').onclick=()=>say(null,'Το αγόρι τρώει το μήλο στο σπίτι.');
 const storage=(()=>{try{return window.localStorage;}catch{return null;}})();
-const switches={model:$('show-model'),labels:$('show-labels'),colors:$('show-colors')};
+const switches={model:$('show-model'),labels:$('show-labels'),colors:$('show-colors'),motion:$('show-motion')};
 function applySettings(){
   document.body.classList.toggle('hide-labels',!switches.labels.checked);
   document.body.classList.toggle('plain-cards',!switches.colors.checked);
+  document.body.classList.toggle('still',!switches.motion.checked);
   $('reset-settings').disabled=Object.entries(switches).every(([key,el])=>el.checked===DEFAULTS[key]);
 }
 function showSettings(values){for(const [key,on] of Object.entries(values))switches[key].checked=on;applySettings();}
@@ -256,12 +261,14 @@ $('close-picture').onclick=closePicture;
 $('retry-picture').onclick=()=>{picturePreview.retry();$('close-picture').focus({preventScroll:true});};
 $('picture-dialog').addEventListener('close',()=>{if(!$('picture-dialog').open)picturePreview.close();});
 $('picture-dialog').addEventListener('click',e=>{if(e.target===$('picture-dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closePicture();}});
+// Το κουμπί μικραίνει στο πάτημα: μικρό περιθώριο, για να μη χάνεται το κράτημα στην άκρη του.
+const HOLD_SLACK=12;
 const correct=$('complete');correct.style.setProperty('--hold-duration',HOLD_MS+'ms');
-correct.addEventListener('pointerdown',e=>{if(e.button>0||e.isPrimary===false)return;reward.start({kind:'pointer',id:e.pointerId});});
+correct.addEventListener('pointerdown',e=>{if(e.button>0||e.isPrimary===false)return;try{correct.setPointerCapture(e.pointerId);}catch{/* παλιός browser */}reward.start({kind:'pointer',id:e.pointerId});});
 const endPointer=e=>{if(reward.input?.kind==='pointer'&&reward.input.id===e.pointerId)reward.cancelHold();};
 for(const name of ['pointerup','pointercancel','pointerleave','lostpointercapture'])correct.addEventListener(name,endPointer);
 document.addEventListener('pointerup',endPointer);document.addEventListener('pointercancel',endPointer);
-document.addEventListener('pointermove',e=>{if(reward.input?.kind!=='pointer'||reward.input.id!==e.pointerId)return;const r=correct.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)reward.cancelHold();});
+document.addEventListener('pointermove',e=>{if(reward.input?.kind!=='pointer'||reward.input.id!==e.pointerId)return;const r=correct.getBoundingClientRect();if(e.clientX<r.left-HOLD_SLACK||e.clientX>r.right+HOLD_SLACK||e.clientY<r.top-HOLD_SLACK||e.clientY>r.bottom+HOLD_SLACK)reward.cancelHold();});
 correct.addEventListener('keydown',e=>{if(!['Enter',' '].includes(e.key))return;e.preventDefault();if(!e.repeat)reward.start({kind:'keyboard',key:e.key});});
 correct.addEventListener('keyup',e=>{if(!['Enter',' '].includes(e.key))return;e.preventDefault();if(reward.input?.key===e.key)reward.cancelHold();});
 // Το Safari αφαιρεί την εστίαση με το πάτημα του ποντικιού· το blur ακυρώνει μόνο κράτημα με πλήκτρο.
@@ -271,6 +278,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){const cele
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){reward.cancelHold();cleanupDrag();board.selected=null;closePicture();panel(false);if(state.playing&&!locked())render();}});
 $('slots').addEventListener('error',imageFailure,true);$('tray').addEventListener('error',imageFailure,true);
 function imageFailure(e){if(e.target instanceof HTMLImageElement){e.target.alt='Η εικόνα δεν φορτώθηκε';feedback('Μια εικόνα δεν φορτώθηκε. Έλεγξε τη σύνδεση ή πάτησε «Νέα πρόταση».');}}
+// Το Safari δείχνει το πάτημα (:active) μόνο όταν υπάρχει ακροατής αφής.
+document.addEventListener('touchstart',()=>{},{passive:true});
 renderMenu();
 window.addEventListener('resize',()=>{scheduleResultFit();});
 document.fonts?.ready.then(scheduleResultFit);

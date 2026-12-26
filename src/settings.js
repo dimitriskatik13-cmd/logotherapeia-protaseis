@@ -1,6 +1,6 @@
 // Οι ρυθμίσεις θεραπευτή μένουν στη συσκευή. Δεν αποθηκεύεται τίποτα για το παιδί.
 const KEY='synoida-protasi-settings';
-export const DEFAULTS=Object.freeze({model:true,labels:true,colors:true});
+export const DEFAULTS=Object.freeze({model:true,labels:true,colors:true,motion:true});
 
 export function loadSettings(storage){
   const settings={...DEFAULTS};
