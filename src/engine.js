@@ -72,7 +72,7 @@ export class SentenceEngine {
 }
 export function sentenceText(cards){
   if(!cards.length)return '';
-  const text=cards.map(c=>c.text).join(' ');return text.charAt(0).toLocaleUpperCase('el')+text.slice(1)+'.';
+  const text=cards.map(c=>c.text).join(' ');return text.charAt(0).toUpperCase()+text.slice(1)+'.'; // όχι toLocaleUpperCase('el'): σβήνει τον τόνο και η φωνή λέει «εφαγέ»
 }
 export class Board {
   constructor(cards=[]){this.reset(cards);}

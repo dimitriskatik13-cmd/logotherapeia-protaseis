@@ -8,7 +8,7 @@
    Ανεβαίνει το VERSION σε κάθε δημοσίευση· η λίστα ASSETS γράφεται από το
    scripts/update-sw.mjs και ελέγχεται από τα tests.
    ───────────────────────────────────────────────────────────────────────────── */
-const VERSION = 'protasi-v9';
+const VERSION = 'protasi-v10';
 const CACHE = `synoida-protasi-${VERSION}`;
 const RUNTIME = 'synoida-protasi-runtime';
 const HOME = new URL('./', self.location.href).pathname;
@@ -474,8 +474,8 @@ const ASSETS = [
   'data/content.json?v=20260906-3',
   'index.html',
   'manifest-v2.webmanifest',
-  'src/app.js?v=20261227-2',
-  'src/engine.js?v=20261226-2',
+  'src/app.js?v=20261227-3',
+  'src/engine.js?v=20261227-3',
   'src/gestures.js?v=20261227-2',
   'src/images.js?v=20260906-3',
   'src/picture-preview.js?v=20260928-1',

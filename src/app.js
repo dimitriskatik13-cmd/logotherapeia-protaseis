@@ -1,4 +1,4 @@
-import {SentenceEngine,Board,shuffle,sentenceText} from './engine.js?v=20261226-2';
+import {SentenceEngine,Board,shuffle,sentenceText} from './engine.js?v=20261227-3';
 import {Reward,HOLD_MS} from './reward.js?v=20260906-3';
 import {GreekSpeech} from './speech.js?v=20261227-2';
 import {ImageLoader} from './images.js?v=20260906-3';

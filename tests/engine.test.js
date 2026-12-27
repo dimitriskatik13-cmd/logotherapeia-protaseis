@@ -72,3 +72,6 @@ test('second mistake with the same card asks for help on its own slot until it i
   assert.equal(board.place('verb','subject'),false);assert.equal(board.help,'verb');
   board.reset([{key:'subject'}]);assert.equal(board.help,null);assert.equal(board.mistakes.size,0);
 });
+test('το κεφαλαίο κρατά τον τόνο, αλλιώς η φωνή τονίζει λάθος',()=>{
+  assert.equal(sentenceText([{text:'έφαγε'}]),'Έφαγε.');assert.equal(sentenceText([{text:'ήπιε'},{text:'το νερό'}]),'Ήπιε το νερό.');
+});
