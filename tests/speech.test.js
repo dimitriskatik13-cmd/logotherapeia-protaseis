@@ -18,3 +18,14 @@ test('τα κύματα ανάβουν μόνο όσο ακούγεται η φ�
   speech.speak('Δύο.');spoken[1].onstart();speech.stop();assert.equal(log.at(-1),false);
   spoken[1].onstart();assert.equal(log.at(-1),false);
 });
+test('αν η συσκευή δεν πει ποτέ ότι τελείωσε, τα κύματα σταματούν μόνα τους',t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const log=[],messages=[],spoken=[];
+  const win={SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},speechSynthesis:{getVoices:()=>[],addEventListener(){},cancel(){},resume(){},speak:u=>spoken.push(u)}};
+  const speech=new GreekSpeech(win,{talking:on=>log.push(on),feedback:m=>messages.push(m)});
+  speech.speak('Ένα.');spoken[0].onstart();t.mock.timers.tick(19000);assert.equal(log.at(-1),true);
+  t.mock.timers.tick(1500);assert.equal(log.at(-1),false);assert.equal(messages.length,1,'χωρίς μήνυμα σφάλματος');
+});
+test('παλιό iPad χωρίς addEventListener στη φωνή: η εφαρμογή ξεκινά',()=>{
+  assert.doesNotThrow(()=>new GreekSpeech({speechSynthesis:{getVoices:()=>[],cancel(){}}}));
+});

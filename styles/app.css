@@ -1,5 +1,17 @@
 :root{--green:#8dc63f;--red:#ed1c24;--blue:#00aeef;--orange:#f7941d;--grey:#58595b;--line:#e5e7eb;font-family:"Synoida Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-synthesis:none;color:var(--grey);background:#fff}
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}button,input{font:inherit}button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible,input:focus-visible{outline:3px solid #225a95;outline-offset:4px}button:disabled{cursor:default}
+*{box-sizing:border-box}[hidden]{display:none!important}
+/* Η σελίδα δεν κυλά ποτέ η ίδια. Κυλά μόνο η .screen, που γίνεται καινούργια σε κάθε οθόνη (src/app.js, freshScreen).
+   Όχι 100vh: στο Chrome του iPad βγαίνει μεγαλύτερο από την οθόνη. */
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column}
+/* Δύο χέρια στην οθόνη δεν μεγεθύνουν τη σελίδα, γιατί έμεναν έξω κουμπιά. Οι εικόνες μεγαλώνουν με τον φακό. */
+body,.screen,.drawer-body,dialog{touch-action:pan-y}
+/* Παρατεταμένο πάτημα: δεν επιλέγει κείμενο, δεν ανοίγει το μενού του iPad και δεν σηκώνει εικόνες. */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img{-webkit-user-drag:none}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+.screen>*{flex-shrink:0}.screen>main{flex:1 0 auto}
+button,input{font:inherit}button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible,input:focus-visible{outline:3px solid #225a95;outline-offset:4px}button:disabled{cursor:default}
 .header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 22px 14px;padding:18px 0 12px;border-bottom:1px solid var(--line)}.logo{height:74px;width:auto}.identity{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px}.identity strong{font-size:19px;letter-spacing:.08em;color:var(--grey);font-weight:600}.identity small{font-size:10px;letter-spacing:.18em;color:var(--grey);opacity:.55;font-weight:500;text-transform:uppercase}main{width:min(1160px,100%);margin:0 auto;flex:1;padding:0 22px 24px}
 .home{text-align:center;display:grid;justify-items:center;gap:0;padding:0}.home h1{font-size:42px;font-weight:600;letter-spacing:-.01em;margin:22px 0 6px;color:var(--grey)}.home-sub{margin:0 0 30px;color:var(--grey);opacity:.7;font-size:16px}.choice-label{margin:24px 0 14px;font-size:14px;font-weight:600;letter-spacing:.16em;color:var(--grey);opacity:.6}.circle-row,.pill-row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:8px 0}.circle{width:64px;height:64px;border-radius:50%;border:2px solid var(--line);background:white;color:var(--grey);font-size:23px;font-weight:750;box-shadow:0 4px 14px #58595b10}.circle.active{background:var(--green);color:#fff;border-color:var(--green);box-shadow:0 6px 18px #8dc63f55}.pill{border:2px solid var(--line);background:white;color:var(--grey);border-radius:999px;padding:13px 23px;min-height:54px;font-weight:700;box-shadow:0 4px 14px #58595b10}.pill.active{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 6px 18px #00aeef40}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:999px;padding:12px 23px;min-height:50px;font-size:15px;font-weight:750;line-height:1.15;background:var(--grey);color:white;box-shadow:0 5px 15px #58595b26;transition:transform .14s,filter .14s;white-space:nowrap}.btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.035)}.btn:active:not(:disabled){transform:translateY(1px) scale(.98)}.btn .symbol{font-size:1.1em}.btn.start{background:var(--green);box-shadow:0 6px 18px #8dc63f55;font-size:22px;padding:18px 56px;font-weight:700;margin-top:32px}.btn.new{background:var(--orange);box-shadow:0 5px 16px #f7941d40}.btn.listen{background:var(--blue);box-shadow:0 5px 16px #00aeef40}.btn.outline{background:#fff;color:var(--blue);border:2px solid var(--blue);box-shadow:none}.btn.neutral{background:#fff;color:var(--grey);border:2px solid var(--line);box-shadow:none}.btn.correct{position:relative;overflow:hidden;background:var(--green);box-shadow:0 5px 16px #8dc63f44;touch-action:none;min-width:138px}.btn.correct:disabled{background:#c9cbcd;box-shadow:none;color:white}.correct-label{position:relative}
@@ -71,7 +83,7 @@ h2 .icon{width:16px;height:16px;margin-right:7px;vertical-align:-3px}
 #settings-panel[hidden]{display:none}
 .drawer-backdrop{position:fixed;inset:0;background:rgba(38,50,68,.35);z-index:39}
 .drawer-backdrop[hidden]{display:none}
-body.drawer-open{overflow:hidden}
+body.drawer-open .screen{overflow:hidden}
 .drawer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
 .settings h2{margin:0;font-size:17px}
 @keyframes drawer-in{from{transform:translateX(24px);opacity:.6}to{transform:none;opacity:1}}
@@ -265,7 +277,7 @@ body:not(.still) .btn.talking{box-shadow:0 0 0 6px #00aeef33,var(--lift)}
 .still #restart.spin .icon{animation:none}
 
 /* Αρχική */
-body:not(.play){background:#fff var(--petals) no-repeat right -128px bottom -118px/330px}
+body:not(.play) .screen{background:#fff var(--petals) no-repeat right -128px bottom -118px/330px local}
 body:not(.play) .header{border:0;padding-top:16px;margin-bottom:0}
 body:not(.play) .logo{height:104px}
 .home h1{color:var(--ink);font-weight:750;letter-spacing:-.025em;margin:6px 0 4px;font-size:38px}
@@ -358,7 +370,7 @@ body:not(.play) .logo{height:104px}
 }
 @media(max-width:600px){
   .btn{font-size:15px}
-  body:not(.play){background-size:230px;background-position:right -96px bottom -86px}
+  body:not(.play) .screen{background-size:230px;background-position:right -96px bottom -86px}
   body:not(.play) .header{flex-direction:column;gap:6px;padding-top:14px}
   body:not(.play) .logo{height:92px}
   body:not(.play) .identity{align-items:center}

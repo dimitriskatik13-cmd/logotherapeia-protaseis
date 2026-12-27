@@ -1,8 +1,8 @@
 import {SentenceEngine,Board,shuffle,sentenceText} from './engine.js?v=20261226-2';
 import {Reward,HOLD_MS} from './reward.js?v=20260906-3';
-import {GreekSpeech} from './speech.js?v=20261227-1';
+import {GreekSpeech} from './speech.js?v=20261227-2';
 import {ImageLoader} from './images.js?v=20260906-3';
-import {bindDrag} from './gestures.js?v=20261226-1';
+import {bindDrag,tapGuard} from './gestures.js?v=20261227-2';
 import {PicturePreview} from './picture-preview.js?v=20260928-1';
 import {DEFAULTS,loadSettings,saveSettings} from './settings.js?v=20261227-1';
 
@@ -17,6 +17,13 @@ const board=new Board(),loader=new ImageLoader();
 let engine,request=0,layer=null,cleanupDrag=()=>{},previousFocus=null;
 let drawerBackground=[];
 let placed={slot:null,time:-Infinity};
+const quiet=tapGuard({root:document});
+// Με αργή σύνδεση τα κουμπιά δεν περιμένουν όλες τις εικόνες· όσες λείπουν μπαίνουν στις κάρτες μόλις έρθουν.
+const WAIT_MS=2500;
+const soon=images=>{let timer;return Promise.race([images,new Promise(done=>{timer=setTimeout(done,WAIT_MS,null);})]).finally(()=>clearTimeout(timer));};
+const missing=results=>Boolean(results?.some(r=>r.status==='rejected'));
+// Εικόνα που δεν ήρθε ούτε αργότερα: το μήνυμα βγαίνει μόνο αν φαίνεται ακόμη η ίδια πρόταση.
+const reportLate=(images,ticket,message)=>images.then(results=>{if(missing(results)&&ticket===request&&state.playing&&!locked())feedback(message);});
 const picturePreview=new PicturePreview({show:({src,text,status,retry,busy})=>{
   $('picture-large').src=src;$('picture-large').alt=text;
   $('picture-status').textContent=status;$('retry-picture').hidden=!retry;
@@ -115,15 +122,16 @@ async function nextSentence(){
   if(!state.upcoming||state.upcoming.mode!==state.mode||state.upcoming.setting!==state.timeSetting||state.upcoming.row.id===state.row?.id)reserveNext();
   const next=state.upcoming;state.upcoming=null;
   render();feedback('');
-  const results=await next.promise;
+  const results=await soon(next.promise),failed='Μια εικόνα δεν φορτώθηκε. Έλεγξε τη σύνδεση ή πάτησε «Νέα πρόταση».';
   if(ticket!==request||!state.playing)return;
   state.row=next.row;state.time=next.time;state.busy=false;board.reset(next.cards);state.order=shuffle(next.cards.map(c=>c.key));render();
   timing('transitionMs',started);
-  feedback(results.some(r=>r.status==='rejected')?'Μια εικόνα δεν φορτώθηκε. Έλεγξε τη σύνδεση ή πάτησε «Νέα πρόταση».':'');
-  reserveNext();
+  feedback(missing(results)?failed:'');if(!results)reportLate(next.promise,ticket,failed);
+  // Η επόμενη πρόταση ετοιμάζεται αφού έρθουν οι εικόνες αυτής που φαίνεται.
+  next.promise.then(()=>{if(state.playing&&!state.upcoming)reserveNext();});
 }
 async function alternate(key){
-  if(locked())return;reward.cancelHold();cleanupDrag();speech.stop();closePicture();
+  if(locked())return;reward.cancelHold();cleanupDrag();speech.stop();closePicture();quiet();
   let row=state.row,time=state.time;
   if(key==='time'){
     if(state.timeSetting!=='random')return;time=engine.chooseTime('random',time);
@@ -132,15 +140,20 @@ async function alternate(key){
     if(!row){feedback('Δεν υπάρχει άλλη επιλογή με τα ίδια υπόλοιπα στοιχεία.');return;}
   }
   const cards=engine.cards(row,state.mode,time),ticket=++request;state.busy=true;render();
-  const results=await preloadCards(cards);if(ticket!==request||!state.playing)return;
+  const images=preloadCards(cards),results=await soon(images),failed='Μια εικόνα δεν φορτώθηκε. Έλεγξε τη σύνδεση.';if(ticket!==request||!state.playing)return;
   state.busy=false;state.row=row;state.time=time;board.update(cards);render({focus:`[data-alternate="${key}"]`});
-  feedback(results.some(r=>r.status==='rejected')?'Μια εικόνα δεν φορτώθηκε. Έλεγξε τη σύνδεση.':'Άλλαξε το '+roles[key].label+'.');
+  feedback(missing(results)?failed:'Άλλαξε το '+roles[key].label+'.');if(!results)reportLate(images,ticket,failed);
+}
+// Καινούργιο στοιχείο κύλισης σε κάθε οθόνη: ξεκινά πάντα από την κορυφή, χωρίς κατάλοιπο της προηγούμενης κύλισης.
+function freshScreen(){
+  const old=document.querySelector('.screen'),screen=old.cloneNode(false);
+  screen.append(...old.childNodes);old.replaceWith(screen);quiet();
 }
 function showHome(){
   request++;reward.cancel();cleanupDrag();speech.stop();closePicture();state.busy=false;state.playing=false;panel(false);
-  $('play-screen').hidden=true;$('home-screen').hidden=false;document.body.classList.remove('play');renderMenu();$('start').focus({preventScroll:true});window.scrollTo(0,0);
+  $('play-screen').hidden=true;$('home-screen').hidden=false;document.body.classList.remove('play');renderMenu();freshScreen();$('start').focus({preventScroll:true});
 }
-function showPlay(){if(!engine)return;state.playing=true;$('home-screen').hidden=true;$('play-screen').hidden=false;document.body.classList.add('play');window.scrollTo(0,0);nextSentence();}
+function showPlay(){if(!engine)return;state.playing=true;$('home-screen').hidden=true;$('play-screen').hidden=false;document.body.classList.add('play');freshScreen();nextSentence();}
 function place(key,target){
   if(locked())return;reward.cancelHold();
   if(!board.place(key,target)){
@@ -159,7 +172,7 @@ function nudge(key){
 }
 function panel(open){
   reward.cancelHold();
-  const wasOpen=!$('settings-panel').hidden;
+  const wasOpen=!$('settings-panel').hidden;if(open!==wasOpen)quiet();
   if(open&&!wasOpen){
     cleanupDrag();
     drawerBackground=[$('home-screen'),$('play-screen'),document.querySelector('header'),document.querySelector('footer')].filter(Boolean).map(el=>({el,inert:el.inert,aria:el.getAttribute('aria-hidden')}));
@@ -191,13 +204,13 @@ document.addEventListener('click',e=>{
   if(!$('settings-panel').hidden&&!$('settings-panel').contains(e.target)&&e.target!==$('settings-backdrop')){e.preventDefault();e.stopImmediatePropagation();}
 },true);
 function openPicture(key){
-  const c=board.cards.find(c=>c.key===key);if(!c)return;reward.cancelHold();cleanupDrag();speech.stop();previousFocus=document.activeElement;
+  const c=board.cards.find(c=>c.key===key);if(!c)return;reward.cancelHold();cleanupDrag();speech.stop();quiet();previousFocus=document.activeElement;
   $('picture-title').textContent=c.text;
   picturePreview.open({large:c.image,small:small(c.image),text:c.text});
   if($('picture-dialog').showModal)$('picture-dialog').showModal();else $('picture-dialog').setAttribute('open','');
 }
 function closePicture(){
-  picturePreview.close();const dialog=$('picture-dialog');if(!dialog.open)return;
+  picturePreview.close();const dialog=$('picture-dialog');if(!dialog.open)return;quiet();
   if(dialog.close)dialog.close();else dialog.removeAttribute('open');
   previousFocus?.isConnected&&previousFocus.focus({preventScroll:true});
 }
@@ -228,17 +241,18 @@ document.addEventListener('click',event=>{
   if(b.dataset.mode){state.mode=+b.dataset.mode;state.upcoming=null;renderMenu();return;}
   if(b.dataset.time){state.timeSetting=b.dataset.time;state.upcoming=null;renderMenu();return;}
   if(locked()&&b.id!=='home')return;
-  if(b.dataset.card){reward.cancelHold();board.select(b.dataset.card);render({focus:`[data-card="${b.dataset.card}"]`});feedback(board.selected?'Πάτησε τώρα το σωστό πλαίσιο.':'');}
+  // quiet(): το δεύτερο πάτημα ενός διπλού δεν ξεδιαλέγει την κάρτα και δεν μετρά δεύτερο λάθος.
+  if(b.dataset.card){reward.cancelHold();board.select(b.dataset.card);quiet();render({focus:`[data-card="${b.dataset.card}"]`});feedback(board.selected?'Πάτησε τώρα το σωστό πλαίσιο.':'');}
   if(b.dataset.slot){
     const slot=b.dataset.slot,key=board.selected;reward.cancelHold();
-    if(key){if(place(key,slot)===false)nudge(key);}
+    if(key){if(place(key,slot)===false){nudge(key);quiet();}}
     // Το δεύτερο πάτημα ενός διπλού δεν βγάζει την κάρτα που μόλις μπήκε.
     else if(board.filled.has(slot)&&!(slot===placed.slot&&performance.now()-placed.time<500)){board.remove(slot);render({focus:`[data-card="${slot}"]`});feedback('Η κάρτα επέστρεψε.');}
   }
   if(b.dataset.alternate)alternate(b.dataset.alternate);
   if(b.dataset.zoom)openPicture(b.dataset.zoom);
 });
-$('start').onclick=showPlay;$('home').onclick=showHome;$('restart').onclick=()=>{const b=$('restart');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');nextSentence();};
+$('start').onclick=showPlay;$('home').onclick=showHome;$('restart').onclick=()=>{quiet();const b=$('restart');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');nextSentence();};
 $('listen').onclick=()=>say($('listen'),sentenceText(board.cards));$('listen-partial').onclick=()=>say($('listen-partial'),board.partial);
 $('settings').onclick=()=>panel($('settings-panel').hidden);const closeDrawer=()=>{panel(false);$('settings').focus();};$('close-settings').onclick=closeDrawer;$('close-settings-x').onclick=closeDrawer;$('settings-backdrop').onclick=closeDrawer;$('test-voice').onclick=()=>say(null,'Το αγόρι τρώει το μήλο στο σπίτι.');
 const storage=(()=>{try{return window.localStorage;}catch{return null;}})();
@@ -264,7 +278,7 @@ $('picture-dialog').addEventListener('click',e=>{if(e.target===$('picture-dialog
 // Το κουμπί μικραίνει στο πάτημα: μικρό περιθώριο, για να μη χάνεται το κράτημα στην άκρη του.
 const HOLD_SLACK=12;
 const correct=$('complete');correct.style.setProperty('--hold-duration',HOLD_MS+'ms');
-correct.addEventListener('pointerdown',e=>{if(e.button>0||e.isPrimary===false)return;try{correct.setPointerCapture(e.pointerId);}catch{/* παλιός browser */}reward.start({kind:'pointer',id:e.pointerId});});
+correct.addEventListener('pointerdown',e=>{if(e.button>0||reward.input)return;try{correct.setPointerCapture(e.pointerId);}catch{/* παλιός browser */}reward.start({kind:'pointer',id:e.pointerId});});
 const endPointer=e=>{if(reward.input?.kind==='pointer'&&reward.input.id===e.pointerId)reward.cancelHold();};
 for(const name of ['pointerup','pointercancel','pointerleave','lostpointercapture'])correct.addEventListener(name,endPointer);
 document.addEventListener('pointerup',endPointer);document.addEventListener('pointercancel',endPointer);
@@ -283,6 +297,9 @@ document.addEventListener('touchstart',()=>{},{passive:true});
 renderMenu();
 window.addEventListener('resize',()=>{scheduleResultFit();});
 document.fonts?.ready.then(scheduleResultFit);
+// Δύο δάχτυλα μεγέθυναν ολόκληρη τη σελίδα στο iPad. Βλ. και touch-action στο styles/app.css.
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('dragstart',e=>e.preventDefault());
 try{
   const response=await fetch('data/content.json?v=20260906-3');if(!response.ok)throw new Error('Content unavailable');
   engine=new SentenceEngine(await response.json());reserveNext();$('start').disabled=false;window.synoidaStartup.ready();timing('readyMs');
