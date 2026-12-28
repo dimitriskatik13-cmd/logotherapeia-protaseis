@@ -344,6 +344,8 @@ body:not(.play) .logo{height:104px}
   .toolbar-logo{height:66px}
   .toolbar .btn-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #home,#settings{width:54px;padding:6px}
+  /* Κουμπί χωρίς λεζάντα = κύκλος: μικρότερο πέταλο, για να χωρά και η μύτη του μέσα */
+  #home .icon,#settings .icon{width:36px;height:36px;padding:8px;position:relative;left:-1px;top:-1px}
   #restart{padding:6px 18px 6px 6px}
   #restart .btn-label{position:static;width:auto;height:auto;clip-path:none}
   .listen-actions{gap:10px}
@@ -361,6 +363,8 @@ body:not(.play) .logo{height:104px}
   .toolbar{flex-wrap:nowrap;gap:8px}
   .toolbar .btn-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #home,#settings{width:54px;padding:6px}
+  /* Κουμπί χωρίς λεζάντα = κύκλος: μικρότερο πέταλο, για να χωρά και η μύτη του μέσα */
+  #home .icon,#settings .icon{width:36px;height:36px;padding:8px;position:relative;left:-1px;top:-1px}
   #restart{padding:6px 18px 6px 6px}
   #restart .btn-label{position:static;width:auto;height:auto;clip-path:none}
   .listen-actions .btn{flex:1 1 0;justify-content:flex-start}
